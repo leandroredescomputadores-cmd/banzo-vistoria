@@ -77,7 +77,22 @@ object PdfReport {
             val full = "$label: ${value.ifBlank { "Não informado" }}"
             val lines = wrap(full, RIGHT - LEFT, body)
             ensureSpace(lines.size * 13f + 3f)
-            lines.forEach { canvas.drawText(it, LEFT, y, body); y += 13f }
+            lines.forEachIndexed { index, line ->
+                val words = line.split(Regex("\\s+")).filter { it.isNotBlank() }
+                val isLastLine = index == lines.lastIndex
+                if (isLastLine || words.size < 2) {
+                    canvas.drawText(line, LEFT, y, body)
+                } else {
+                    val wordsWidth = words.sumOf { body.measureText(it).toDouble() }.toFloat()
+                    val gap = ((RIGHT - LEFT - wordsWidth) / (words.size - 1)).coerceAtLeast(2f)
+                    var x = LEFT
+                    words.forEach { word ->
+                        canvas.drawText(word, x, y, body)
+                        x += body.measureText(word) + gap
+                    }
+                }
+                y += 13f
+            }
             y += 2f
         }
 
@@ -97,7 +112,8 @@ object PdfReport {
             paragraph("Ordem de serviço", item.workOrderNumber)
             paragraph("Coordenadas", "${item.latitude?.toString() ?: "—"}, ${item.longitude?.toString() ?: "—"}")
             paragraph("Descrição técnica / providência", listOf(if (item.pathology == "Outra — especificar") item.pathologyOther else item.pathology, item.description).filter { it.isNotBlank() }.joinToString(" — "))
-            val photos = item.photoPaths.split("\n", ";").map { it.trim() }.filter { it.isNotBlank() }
+            val normalizedPhotoPaths = item.photoPaths.replace("\\n", "\n")
+            val photos = normalizedPhotoPaths.split(Regex("[\\n;]+")).map { it.trim() }.filter { it.isNotBlank() }
             photos.forEachIndexed { photoIndex, path ->
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 BitmapFactory.decodeFile(path, bounds)
