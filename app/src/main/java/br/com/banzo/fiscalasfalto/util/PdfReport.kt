@@ -97,18 +97,18 @@ object PdfReport {
             paragraph("Ordem de serviço", item.workOrderNumber)
             paragraph("Coordenadas", "${item.latitude?.toString() ?: "—"}, ${item.longitude?.toString() ?: "—"}")
             paragraph("Descrição técnica / providência", listOf(if (item.pathology == "Outra — especificar") item.pathologyOther else item.pathology, item.description).filter { it.isNotBlank() }.joinToString(" — "))
-            val photos = item.photoPaths.split("\n", ";").map { it.trim() }.filter { it.isNotBlank() }.take(4)
+            val photos = item.photoPaths.split("\n", ";").map { it.trim() }.filter { it.isNotBlank() }
             photos.forEachIndexed { photoIndex, path ->
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 BitmapFactory.decodeFile(path, bounds)
                 if (bounds.outWidth > 0 && bounds.outHeight > 0) {
                     var sample = 1
-                    while (bounds.outWidth / sample > 1800 || bounds.outHeight / sample > 1800) sample *= 2
+                    while (bounds.outWidth / sample > 2200 || bounds.outHeight / sample > 2200) sample *= 2
                     val original = BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
                     if (original != null) {
                         val ratio = minOf(430f / original.width, 220f / original.height, 1f)
                         val scaled = if (ratio < 1f) Bitmap.createScaledBitmap(original, (original.width * ratio).toInt().coerceAtLeast(1), (original.height * ratio).toInt().coerceAtLeast(1), true) else original
-                        val bytes = ByteArrayOutputStream().use { stream -> scaled.compress(Bitmap.CompressFormat.JPEG, 82, stream); stream.toByteArray() }
+                        val bytes = ByteArrayOutputStream().use { stream -> scaled.compress(Bitmap.CompressFormat.JPEG, 90, stream); stream.toByteArray() }
                         val optimized = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                         if (optimized != null) {
                             ensureSpace(minOf(optimized.height.toFloat(), 225f) + 27f)

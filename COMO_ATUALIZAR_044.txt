@@ -1,4 +1,4 @@
-BANZO VISTORIA 0.4.4
+BANZO VISTORIA 0.4.5
 
 1. Extraia este ZIP para uma pasta temporaria.
 2. Execute ATUALIZAR_BANZO.bat.
@@ -8,3 +8,6 @@ BANZO VISTORIA 0.4.4
 6. Aguarde o GitHub Actions concluir e verifique o APK gerado.
 
 O script cria backup antes de copiar. A compilacao e os testes no aparelho ainda precisam ser realizados.
+
+
+Atualização 0.4.5: seleção múltipla de fotografias da galeria; PDF sem limite artificial de quatro imagens por ocorrência; resolução de processamento até 2200 px e qualidade JPEG 90% nas cópias incorporadas.

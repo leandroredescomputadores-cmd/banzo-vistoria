@@ -1,4 +1,4 @@
-BANZO VISTORIA 0.4.4
+BANZO VISTORIA 0.4.5
 
 1. Extraia todo o pacote para uma pasta.
 2. Execute ATUALIZAR_BANZO.bat.
@@ -8,3 +8,6 @@ BANZO VISTORIA 0.4.4
 6. Aguarde o GitHub Actions e teste o APK no aparelho.
 
 Escopo: validação do endereço por etapa, remoção visual do ponto de referência, formatação de evidências no PDF, texto formal para e-mail e ajustes do mapa. A miniatura do mapa ainda precisa ser verificada em aparelho; não há garantia de correção sem teste de rede/WebView.
+
+
+Atualização 0.4.5: seleção múltipla de fotografias da galeria; PDF sem limite artificial de quatro imagens por ocorrência; resolução de processamento até 2200 px e qualidade JPEG 90% nas cópias incorporadas.

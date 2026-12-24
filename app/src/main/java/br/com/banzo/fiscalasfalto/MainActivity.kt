@@ -271,6 +271,30 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        val galleryPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
+            if (!uris.isNullOrEmpty()) {
+                val dir = File(getExternalFilesDir("photos") ?: filesDir, "occurrences")
+                if (!dir.exists()) dir.mkdirs()
+                var added = 0
+                uris.forEach { uri ->
+                    try {
+                        val extension = contentResolver.getType(uri)?.substringAfter("/", "jpg")?.let {
+                            if (it.equals("jpeg", true)) "jpg" else it.replace(Regex("[^A-Za-z0-9]"), "").take(8)
+                        }?.ifBlank { "jpg" } ?: "jpg"
+                        val destination = File(dir, "galeria_${System.currentTimeMillis()}_${added}.$extension")
+                        contentResolver.openInputStream(uri)?.use { input ->
+                            destination.outputStream().use { output -> input.copyTo(output) }
+                        }
+                        if (destination.exists() && destination.length() > 0L) {
+                            photos = (photos.split("\\n").filter { it.isNotBlank() } + destination.absolutePath).joinToString("\\n")
+                            added++
+                        } else destination.delete()
+                    } catch (_: Exception) { }
+                }
+                Toast.makeText(context, if (added > 0) "$added fotografia(s) adicionada(s) da galeria" else "Não foi possível importar as fotografias selecionadas.", Toast.LENGTH_LONG).show()
+            }
+        }
+
         val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) launchPhotoCapture()
             else Toast.makeText(context, "Permissão da câmera negada. Para fotografar, permita o acesso à câmera nas configurações do Banzo Vistoria.", Toast.LENGTH_LONG).show()
@@ -558,6 +582,7 @@ class MainActivity : ComponentActivity() {
                             Text("Evidências fotográficas • ${photoPaths.size}", style = MaterialTheme.typography.titleMedium)
                             if (photoPaths.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) { photoPaths.forEachIndexed { index, path -> val thumbnail = remember(path) { val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeFile(path, bounds); var sample = 1; while (bounds.outWidth / sample > 320 || bounds.outHeight / sample > 320) sample *= 2; BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap() }; if (thumbnail != null) Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) { Image(thumbnail, "Fotografia ${index + 1}", Modifier.size(100.dp).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop); Text("Foto ${index + 1}", style = MaterialTheme.typography.labelSmall) } } }
                             Button(onClick = { val granted = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED; if (granted) launchPhotoCapture() else cameraPermission.launch(Manifest.permission.CAMERA) }, modifier = Modifier.fillMaxWidth()) { Text("▣  Fotografar local") }
+                            androidx.compose.material3.OutlinedButton(onClick = { galleryPicker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) { Text("▧  Selecionar da galeria") }
                         }
                         item { Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color.White)) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { Text("Resumo da vistoria", style = MaterialTheme.typography.titleMedium); DetailLine("Fiscal", inspector.ifBlank { "Não informado" }); DetailLine("Endereço", address.ifBlank { "Não informado" }); DetailLine("Patologia", pathology); DetailLine("Ordem de serviço", workOrder.ifBlank { "Não informada" }); DetailLine("Status", status) } } }
                         item { Button(onClick = { if (inspector.isBlank() || address.isBlank() || description.isBlank()) { Toast.makeText(context, "Preencha fiscal, endereço e descrição técnica antes de salvar.", Toast.LENGTH_LONG).show(); return@Button }; if (pathology == "Outra — especificar" && other.isBlank()) { Toast.makeText(context, "Descreva a patologia selecionada como Outra.", Toast.LENGTH_SHORT).show(); return@Button }; scope.launch { val now = System.currentTimeMillis(); val existing = editingId?.let { id -> occurrences.firstOrNull { it.id == id } }; val id = existing?.id ?: "RA-${SimpleDateFormat("yyyyMMdd", Locale.US).format(Date(now))}-${UUID.randomUUID().toString().take(4).uppercase(Locale.US)}"; val item = Occurrence(id, existing?.createdAt ?: now, inspector.trim(), address.trim(), reference.trim(), lat.toDoubleOrNull(), lon.toDoubleOrNull(), pathology, other.trim(), description.trim(), photos.trim().replace(";", "\n"), workOrder.trim(), status, existing?.synced ?: false); db.occurrenceDao().upsert(item); editingId = null; inspector = ""; address = ""; reference = ""; pathology = Pathologies.options.first(); other = ""; description = ""; lat = ""; lon = ""; photos = ""; workOrder = ""; status = OccurrenceStatus.options.first(); formStep = 0; screen = "occurrences"; Toast.makeText(context, "Ocorrência ${if (existing == null) "salva" else "atualizada"}: $id", Toast.LENGTH_LONG).show() } }, modifier = Modifier.fillMaxWidth()) { Text(if (editingId == null) "Salvar ocorrência" else "Salvar alterações") } }
